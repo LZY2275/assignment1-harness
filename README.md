@@ -4,6 +4,26 @@
 
 This is the starter repository for Assignment 1.
 
+本课程使用 DeepSeek API。请先阅读下方作业说明，然后从 `cs329z_hw1/adapters.py` 中的待实现接口开始。原版 PDF 中的模型服务与密钥配置以本页为准。
+
+### 学生快速开始
+
+安装 Git、uv 和 Python 3.11 或更新版本后，在仓库根目录执行以下命令。解压数据和运行默认测试均可离线完成，首次安装依赖需要网络。
+
+```sh
+uv sync --frozen
+uv run python data/download.py
+uv run pytest tests/test_priority.py
+```
+
+首次测试会在待实现的分类接口处报 `NotImplementedError`。完成这道题后，再运行同一条命令检查实现。
+
+要运行真实模型测试，请把 `.env.example` 复制为 `.env`（PowerShell 使用 `Copy-Item .env.example .env`），在本机填写 `DEEPSEEK_API_KEY`。主助手和模拟用户默认使用 `deepseek-flash`，评判使用 `deepseek-v4-pro`。完成分类题后可用下面的命令进行真实评测，费用记入自己的 DeepSeek 账户。
+
+```sh
+uv run pytest tests/test_priority.py -m live -s
+```
+
 **Start by reading the handout, [`cs329z_assignment1_harness.pdf`](cs329z_assignment1_harness.pdf), in this directory.**
 It states every problem, what is graded, and the design decisions that
 are yours to make. This file covers setup, the commands you will run, and
@@ -28,7 +48,7 @@ where things are.
    cp .env.example .env
    ```
 
-   Open `.env` and fill in `OPENROUTER_API_KEY`. The file is gitignored. Do not
+   Open `.env` and fill in `DEEPSEEK_API_KEY`. The file is gitignored. Do not
    commit it.
 
 
@@ -108,8 +128,8 @@ All model calls go through `cs329z_hw1.llm.LM`: a list of
 ```python
 from cs329z_hw1.llm import LM
 
-lm = LM()            # the grading model, openai/gpt-6-luna
-judge = LM("judge")  # the evaluation's judge model, openai/gpt-6-sol
+lm = LM()            # the grading model, deepseek-flash
+judge = LM("judge")  # the evaluation's judge model, deepseek-v4-pro
 text = lm([{"role": "user", "content": "Say hello."}])
 ```
 
@@ -127,12 +147,11 @@ The wrapper does three things:
   uv run python -m cs329z_hw1.llm
   ```
 
-- **Budget.** The key we issue you has a spending limit on our side, and
-  calls fail once it is reached. `CS329Z_BUDGET_USD` (in `.env` or the
-  environment) is a second limit you set for yourself: once the ledger
-  total reaches it, the wrapper raises `BudgetExceeded` instead of making
-  a call, so a runaway loop stops before the key does. Cached replies are
-  still returned.
+- **Budget.** The sample `.env` sets `CS329Z_BUDGET_USD=2`. The wrapper
+  checks the local USD ledger before each new API call. When the API omits
+  an exact cost, the ledger uses estimated peak rates. In-flight requests
+  can finish after the threshold is reached. Check your DeepSeek account
+  for the actual bill.
 
 Deleting `.lm_cache/` deletes both the cache and the ledger.
 
